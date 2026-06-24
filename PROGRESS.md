@@ -69,14 +69,34 @@ what's done and what's next.
 
 ## Phase 4 — Connection & data-age integrity
 
-- [ ] 4.1 `components/ConnectionBadge.jsx`: shows connecting / open /
-      closed / error, and data age (time since `lastMessageAt`)
-- [ ] 4.2 Wire the connection × gondola UI matrix from SPEC.md — dead
-      socket visibly distinct from clear sky, "connected but stale data"
-      as its own state
-- [ ] 4.3 Manual check: kill network/devtools-offline, confirm the UI
-      reads as "unknown," not "clear"
-- [ ] 4.4 Final pass: README update, re-deploy, confirm live
+- [x] 4.1 `components/ConnectionBadge.jsx`: shows connecting / open /
+      closed / error, and data age (time since `lastMessageAt`). Backed by
+      `hooks/useConnectionHealth.js`, which adds a `STALE_DATA_MS` (60s)
+      threshold in `constants.js` — a nominally "open" socket with no
+      messages in over a minute is treated as stale, not live.
+- [x] 4.2 Wired the connection × gondola UI matrix from SPEC.md into
+      `App.jsx`: `GondolaCountdown` only renders when `health.isLive`
+      (open AND not stale); otherwise a red "Strike data unknown" banner
+      replaces it, so a dead/stale socket can never be misread as a clear
+      sky.
+- [x] 4.3 Manual check, two ways: (a) this sandbox's real connection
+      genuinely cannot reach Blitzortung, so the actual `error` state was
+      screenshotted live — badge correctly shows "Disconnected (error)" in
+      red and the "Strike data unknown" banner replaces the countdown; (b)
+      to specifically exercise the stale-but-open path (which the sandbox
+      can't trigger naturally, since it never reaches `open`), temporarily
+      patched `useLightningFeed` behind a throwaway `?debug=live|stale`
+      query param, screenshotted both states with headless Chromium, then
+      fully reverted the patch before committing (same pattern as Phase 3's
+      `?debug` harness — not in the repo). `?debug=live` showed a green
+      "Live — updated 4s ago" badge with the normal countdown; `?debug=stale`
+      showed connection state forced to `open` but data 90s old (over the
+      60s threshold) — badge read "Connected — no data (2m ago)" in red and
+      the "Strike data unknown" banner correctly took over, proving stale
+      data alone (independent of socket state) triggers the not-live
+      treatment. Zero console errors in either screenshot.
+- [ ] 4.4 Final pass: README update, re-deploy, confirm live (re-deploy
+      depends on the user's Vercel account/project linkage, see 1.8)
 
 ## Notes for resuming cold
 
