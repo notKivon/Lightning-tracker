@@ -14,11 +14,16 @@ what's done and what's next.
 - [x] 1.3 Strip Vite/React template boilerplate (counter demo, default
       assets, template CSS)
 - [x] 1.4 Write root docs: CLAUDE.md, SPEC.md, PROGRESS.md (this commit)
-- [ ] 1.5 `src/constants.js` with `WHISTLER_LAT/LON`, `RADIUS_KM`,
+- [x] 1.5 `src/constants.js` with `WHISTLER_LAT/LON`, `RADIUS_KM`,
       `WINDOW_MIN`
-- [ ] 1.6 `components/Map.jsx`: Leaflet map centered on Whistler with one
+- [x] 1.6 `components/Map.jsx`: Leaflet map centered on Whistler with one
       static marker; mounted from `App.jsx`. Confirms Leaflet + Tailwind +
-      Vite all render together.
+      Vite all render together. Verified via headless Chromium screenshot:
+      header, layout, and the Whistler marker render correctly. OSM tile
+      images themselves couldn't be verified from this sandbox — the
+      egress policy here blocks `tile.openstreetmap.org` (403 at the
+      proxy), which is a sandbox restriction, not an app issue; tiles are
+      a public unauthenticated service and will load normally on Vercel.
 - [ ] 1.7 `vercel.json` pinning build command/output dir/framework; commit
 - [ ] 1.8 Push branch, deploy to Vercel, confirm the live URL actually
       renders the map — pipeline confirmed end to end
