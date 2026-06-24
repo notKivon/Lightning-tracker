@@ -53,13 +53,19 @@ what's done and what's next.
 
 ## Phase 3 — Gondola restart countdown (headline feature)
 
-- [ ] 3.1 `hooks/useGondolaStatus.js`: derive `clear` / `held` /
+- [x] 3.1 `hooks/useGondolaStatus.js`: derive `clear` / `held` /
       `restart-ready` + `remainingMs` from strikes, per the rule in
-      CLAUDE.md/SPEC.md, ticking on a 1s interval
-- [ ] 3.2 `components/GondolaCountdown.jsx`: big central MM:SS display +
+      CLAUDE.md/SPEC.md, ticking on a 1s interval (via `useNow`)
+- [x] 3.2 `components/GondolaCountdown.jsx`: big central MM:SS display +
       the three status copy variants; mounted prominently in `App.jsx`
-- [ ] 3.3 Manual check in browser: simulate/observe a strike resetting the
-      clock, and the zero-state message
+- [x] 3.3 Manual check in browser: temporarily seeded fake in-radius
+      strikes (via a throwaway `?debug=held|restart-ready` branch in
+      `useLightningFeed`, reverted before committing — not in the repo)
+      and screenshotted all three states with headless Chromium: `clear`,
+      `held` ticking 18:59 down, and the `restart-ready` banner. All
+      rendered with zero console errors. Real live-strike behavior still
+      needs confirming against the actual feed in a real browser, since
+      this sandbox can't reach Blitzortung's servers (see Phase 2 note).
 
 ## Phase 4 — Connection & data-age integrity
 
