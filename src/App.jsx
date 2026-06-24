@@ -1,15 +1,15 @@
 import Map from './components/Map'
-import GondolaCountdown from './components/GondolaCountdown'
+import LastStrike from './components/LastStrike'
 import ConnectionBadge from './components/ConnectionBadge'
 import { useLightningFeed } from './hooks/useLightningFeed'
 import { useNow } from './hooks/useNow'
-import { useGondolaStatus } from './hooks/useGondolaStatus'
+import { useLastStrike } from './hooks/useLastStrike'
 import { useConnectionHealth } from './hooks/useConnectionHealth'
 
 function App() {
   const { strikes, connectionState, lastMessageAt } = useLightningFeed()
   const now = useNow()
-  const gondolaStatus = useGondolaStatus(strikes, now)
+  const lastStrike = useLastStrike(strikes, now)
   const health = useConnectionHealth(connectionState, lastMessageAt, now)
 
   return (
@@ -19,14 +19,14 @@ function App() {
         <ConnectionBadge health={health} />
       </header>
       {health.isLive ? (
-        <GondolaCountdown status={gondolaStatus} />
+        <LastStrike status={lastStrike} />
       ) : (
         <div className="py-6 text-center">
           <p className="text-sm font-medium tracking-wide text-red-400 uppercase">
             Strike data unknown
           </p>
           <p className="text-slate-400">
-            Connection lost — gondola status can't be confirmed right now
+            Connection lost — last strike status can't be confirmed right now
           </p>
         </div>
       )}

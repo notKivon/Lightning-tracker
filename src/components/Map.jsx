@@ -13,7 +13,7 @@ const WINDOW_MS = WINDOW_MIN * 60_000
 
 // Newest strikes read hot red, fading through orange/yellow as they age
 // toward the edge of the window; strikes outside the radius are muted gray
-// regardless of age since they don't count toward the gondola rule.
+// regardless of age since they don't count toward the radius rule.
 function strikeColor(ageMs, inRadius) {
   if (!inRadius) return '#9ca3af'
   const t = Math.min(ageMs / WINDOW_MS, 1)

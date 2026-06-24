@@ -7,8 +7,8 @@ For current build status and the phase checklist see PROGRESS.md.
 ## What this is
 
 A frontend-only React app that watches live lightning strikes near Whistler,
-BC and answers one question front and center: **is the gondola held, and
-when might it restart?**
+BC and answers one question front and center: **how long ago was the last
+strike within 60km?**
 
 No backend. No Supabase. No serverless functions. The browser connects
 directly to the Blitzortung live lightning WebSocket feed and renders
@@ -53,19 +53,18 @@ not a guess):
   Vercel and an insecure socket is silently blocked as mixed content.
 - Full message field mapping is in SPEC.md.
 
-## Gondola countdown rule (the headline feature)
+## Last-strike elapsed time (the headline feature)
 
-- The gondola is **held** while any strike has occurred within `RADIUS_KM`
-  of Whistler in the last `WINDOW_MIN` minutes.
-- It **restarts** once `RADIUS_KM` has gone strike-free for `WINDOW_MIN`
-  minutes straight.
-- Countdown shown = `WINDOW_MIN:00` minus time elapsed since the most
-  recent in-radius strike. Every new in-radius strike resets it back to
-  `WINDOW_MIN:00`.
-- At zero: show "No strikes within 60km for 20 min — gondola may restart."
+- Shows time elapsed since the most recent strike within `RADIUS_KM` of
+  Whistler, counting up (`M:SS ago`), not down. There is no restart rule
+  and no reference to the gondola reopening — this is purely "how long
+  since the last nearby strike."
+- Every new in-radius strike resets the elapsed timer back to `0:00`.
 - If no in-radius strike has ever been seen since connecting (quiet sky),
-  show a clear/standby state — never a fabricated `20:00` countdown that
+  show a clear/standby state — never a fabricated `0:00` elapsed time that
   implies a strike just happened.
+- `WINDOW_MIN` still governs how long a strike stays on the map (retention
+  window) and the marker age-fade — it no longer drives any restart logic.
 
 ## Integrity rules (non-negotiable)
 
@@ -73,9 +72,10 @@ not a guess):
 - A dead/disconnected socket must look obviously dead. It must never be
   rendered the same as "connected, clear sky."
 - Three distinct states the UI must be able to show:
-  1. Connected, clear (no in-radius strikes seen / strike-free for the
-     window) — countdown shows standby.
-  2. Connected, held (strike within window) — countdown ticking down.
+  1. Connected, clear (no in-radius strikes seen since connecting) —
+     standby state, no timer.
+  2. Connected, seen (at least one in-radius strike) — elapsed time
+     ticking up since the most recent one.
   3. Disconnected / connecting / errored — unknown state, rendered as a
      visible warning, not blended into "clear."
 

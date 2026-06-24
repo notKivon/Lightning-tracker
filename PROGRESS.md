@@ -98,6 +98,35 @@ what's done and what's next.
 - [ ] 4.4 Final pass: README update, re-deploy, confirm live (re-deploy
       depends on the user's Vercel account/project linkage, see 1.8)
 
+## Phase 5 — Replace the gondola countdown with a last-strike elapsed timer
+
+Headline feature changed at the user's request: the countdown-to-reopening
+framing (and all gondola-restart copy/logic) is gone. The headline card now
+just answers "how long ago was the last strike within 60km?" — counting
+*up* from the most recent in-radius strike, with no restart rule at all.
+
+- [x] 5.1 `hooks/useGondolaStatus.js` → `hooks/useLastStrike.js`: drops the
+      `held`/`restart-ready` states and `WINDOW_MIN`-based countdown;
+      returns `{ status: 'none' }` (never seen a strike) or
+      `{ status: 'seen', mostRecentMs, elapsedMs }` (counts up, no cap)
+- [x] 5.2 `components/GondolaCountdown.jsx` → `components/LastStrike.jsx`:
+      "Clear / No strikes within 60km since connecting" for `none`, or
+      "Last strike within 60km" + counting-up `M:SS` + "ago" for `seen`
+- [x] 5.3 `App.jsx` wired to `useLastStrike`/`LastStrike`; the disconnected
+      banner copy changed from "gondola status can't be confirmed" to
+      "last strike status can't be confirmed"
+- [x] 5.4 Scrubbed remaining "gondola rule"/"gondola countdown" wording
+      from code comments (`Map.jsx`, `useNow.js`) and from CLAUDE.md/SPEC.md
+      so the docs match the new feature, not the old one
+- [x] 5.5 Manual check: temporarily patched `useLightningFeed` behind a
+      throwaway `?debug=none|seen` query param (one seeding a fake
+      in-radius strike 47s old), screenshotted both states with headless
+      Chromium, reverted before committing. `none` showed "CLEAR — No
+      strikes within 60km since connecting"; `seen` showed "LAST STRIKE
+      WITHIN 60KM — 0:48 — ago". Zero console errors in either screenshot.
+      `WINDOW_MIN` is unchanged and still governs strike map-retention/
+      color-fade — only the headline-card logic changed.
+
 ## Notes for resuming cold
 
 - Repo had zero commits when this project started; there is no prior

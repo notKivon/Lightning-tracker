@@ -17,15 +17,16 @@ src/
   hooks/
     useLightningFeed.js      React hook wrapping lib/blitzortung.js, exposes
                              { strikes, connectionState, lastMessageAt }
-    useGondolaStatus.js      derives countdown state from strikes (ticking
-                             clock, doesn't need the socket directly)
+    useLastStrike.js         derives elapsed-since-last-strike state from
+                             strikes (ticking clock, doesn't need the socket
+                             directly)
   components/
     Map.jsx                  Leaflet map centered on Whistler, strike
                              markers colored by age, radius circle
-    GondolaCountdown.jsx     the big headline countdown / status card
+    LastStrike.jsx           the big headline elapsed-time / status card
     ConnectionBadge.jsx      connection state + data age indicator
-  App.jsx                    layout: countdown on top, map below, badge
-                             pinned somewhere always visible
+  App.jsx                    layout: last-strike card on top, map below,
+                             badge pinned somewhere always visible
   main.jsx
   index.css                  `@import "tailwindcss";` only — v4 is CSS-first
 ```
@@ -103,7 +104,7 @@ States: `"connecting" | "open" | "closed" | "error"`.
   the state machine itself believes it's connected but the feed has gone
   quiet upstream.
 
-## Gondola status derivation (`useGondolaStatus`)
+## Last-strike status derivation (`useLastStrike`)
 
 Input: the `strikes` array (already filtered to `RADIUS_KM`), current
 time (re-evaluated on a 1s interval timer, not on every render).
@@ -113,29 +114,26 @@ inRadius = strikes.filter(s => s.distanceKm <= RADIUS_KM)
 mostRecent = max(inRadius.map(s => s.timeMs)) or null
 
 if mostRecent is null:
-  status = "clear"            // never seen a strike — standby, no fake countdown
+  status = "none"             // never seen a strike — standby, no fake elapsed time
 else:
-  elapsedMs = now - mostRecent
-  if elapsedMs >= WINDOW_MIN * 60_000:
-    status = "restart-ready"  // hit zero, show the restart message
-  else:
-    status = "held"
-    remainingMs = WINDOW_MIN * 60_000 - elapsedMs   // drives the MM:SS display
+  status = "seen"
+  elapsedMs = now - mostRecent  // drives the counting-up M:SS display
 ```
 
-Note "clear" (never seen a strike) and "restart-ready" (saw one, then it
-aged out) are different states with different copy — both are safe-to-ride
-states but "clear" never had a countdown to begin with.
+Note "none" (never seen a strike) and "seen" (saw one, elapsed time keeps
+counting up) are different states with different copy — there is no
+restart/reopening concept, just whether a nearby strike has ever happened
+and how long ago.
 
-## Connection × gondola UI matrix
+## Connection × last-strike UI matrix
 
-The countdown card and the connection badge are visually separate so a
-dead socket can never be mistaken for a clear sky:
+The status card and the connection badge are visually separate so a dead
+socket can never be mistaken for a clear sky:
 
-| connectionState | gondola status shown |
+| connectionState | last-strike status shown |
 |---|---|
-| `connecting` / `closed` / `error` | countdown card replaced with "Connection lost — strike data unknown" banner, last-known countdown frozen/grayed if one existed |
-| `open`, data age fresh | normal `clear` / `held` / `restart-ready` card |
+| `connecting` / `closed` / `error` | status card replaced with "Connection lost — strike data unknown" banner |
+| `open`, data age fresh | normal `none` / `seen` card |
 | `open`, but `lastMessageAt` stale (> ~60s with no messages at all, including non-strike traffic) | "connected, no recent data" warning state, distinct from both of the above |
 
 ## Map (`components/Map.jsx`)
@@ -148,7 +146,7 @@ dead socket can never be mistaken for a clear sky:
   color interpolated by age: red (just happened) → orange → yellow →
   fades out / removed once older than the retention window. Strikes
   outside `RADIUS_KM` still render (lighter/gray) so the map shows context,
-  but only in-radius strikes count for the gondola rule.
+  but only in-radius strikes count for the last-strike timer.
 
 ## Deployment
 
