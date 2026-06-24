@@ -24,9 +24,10 @@ what's done and what's next.
       egress policy here blocks `tile.openstreetmap.org` (403 at the
       proxy), which is a sandbox restriction, not an app issue; tiles are
       a public unauthenticated service and will load normally on Vercel.
-- [ ] 1.7 `vercel.json` pinning build command/output dir/framework; commit
+- [x] 1.7 `vercel.json` pinning build command/output dir/framework; commit
 - [ ] 1.8 Push branch, deploy to Vercel, confirm the live URL actually
-      renders the map — pipeline confirmed end to end
+      renders the map — pipeline confirmed end to end (needs a Vercel
+      account/project linked to this repo — see note below)
 
 ## Phase 2 — Connect + decode the live feed
 
