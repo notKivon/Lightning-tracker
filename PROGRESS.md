@@ -31,18 +31,25 @@ what's done and what's next.
 
 ## Phase 2 — Connect + decode the live feed
 
-- [ ] 2.1 `lib/geo.js`: `haversineKm`
-- [ ] 2.2 `lib/blitzortung.js`: raw WebSocket connect/failover across
+- [x] 2.1 `lib/geo.js`: `haversineKm`
+- [x] 2.2 `lib/blitzortung.js`: raw WebSocket connect/failover across
       `ws{1,5,6,7}.blitzortung.org:3000`, subscribe handshake, JSON parse
       with malformed-message guard
-- [ ] 2.3 `hooks/useLightningFeed.js`: React hook around `lib/blitzortung.js`
+- [x] 2.3 `hooks/useLightningFeed.js`: React hook around `lib/blitzortung.js`
       exposing `{ strikes, connectionState, lastMessageAt }`; strikes
       normalized + distance-from-Whistler computed + pruned to retention
       window
-- [ ] 2.4 Wire the hook into `App.jsx`, plot strike markers on the map
-      color-coded by age; verify against the live feed in a real browser
-      (can't fully verify in a headless/sandboxed shell — needs an actual
-      browser run)
+- [x] 2.4 Wire the hook into `App.jsx`, plot strike markers on the map
+      color-coded by age (also added the static `RADIUS_KM` circle around
+      Whistler). Verified in headless Chromium: builds clean, no console
+      errors, renders the circle/marker, and the connection state
+      correctly surfaces `"error"` — confirmed this sandbox's egress
+      policy cannot reach `wss://ws*.blitzortung.org:3000` at all (CONNECT
+      tunnels but the upstream TLS handshake fails), so the failover/error
+      state logic was exercised for real, just not a successful strike
+      payload. **Still needs a real browser session (outside this
+      sandbox) to confirm live strikes actually plot and color-fade
+      correctly** — flagging this rather than claiming full verification.
 
 ## Phase 3 — Gondola restart countdown (headline feature)
 
