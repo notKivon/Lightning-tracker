@@ -94,6 +94,12 @@ States: `"connecting" | "open" | "closed" | "error"`.
 
 - Starts `"connecting"`, tries each server ID in randomized order.
 - On `open` event → `"open"`, send subscribe message, reset retry count.
+- Each attempt has a `CONNECT_TIMEOUT_MS` (4s) deadline to reach `open`; if
+  it doesn't, the socket is force-closed and failover advances to the next
+  server. Without this, a node that accepts the TCP connection but never
+  finishes the WebSocket handshake would hang on `"connecting"` until the
+  browser's own (tens-of-seconds) connection timeout, since only `onclose`
+  drives failover.
 - On `close`/`error` while a socket was open → `"closed"`, immediately
   attempt the next server ID.
 - After all server IDs fail once → backoff before retrying the full list

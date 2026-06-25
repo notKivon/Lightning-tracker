@@ -11,6 +11,14 @@ function shuffled(arr) {
 
 const MAX_BACKOFF_MS = 15000
 
+// How long to wait for a single server to reach `open` before giving up on it
+// and failing over to the next one. Without this, a server that accepts the
+// TCP connection but never completes the WebSocket handshake (a dead or
+// overloaded node) leaves the UI stuck on "connecting" until the browser's own
+// connection timeout — tens of seconds — finally fires. Since onclose only
+// triggers failover, a silent socket would otherwise never advance.
+const CONNECT_TIMEOUT_MS = 4000
+
 // Connects to the Blitzortung live lightning feed, failing over across the
 // known server IDs and backing off once a full cycle has failed. See
 // SPEC.md "Blitzortung WebSocket protocol" for why no decode/decompress
@@ -22,6 +30,7 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
   let serverQueue = []
   let backoffMs = 1000
   let retryTimer = null
+  let attemptTimer = null
 
   function nextServerUrl() {
     if (serverQueue.length === 0) {
@@ -35,10 +44,22 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
     if (stopped) return
     onStateChange('connecting')
     let erroredThisAttempt = false
+    let settled = false
 
     socket = new WebSocket(nextServerUrl())
 
+    attemptTimer = setTimeout(() => {
+      if (settled) return
+      // Handshake never completed in time — abandon this server. close()
+      // aborts the pending connection and fires onclose, which drives
+      // failover to the next server exactly like a real error would.
+      erroredThisAttempt = true
+      socket.close()
+    }, CONNECT_TIMEOUT_MS)
+
     socket.onopen = () => {
+      settled = true
+      clearTimeout(attemptTimer)
       backoffMs = 1000
       onStateChange('open')
       socket.send(JSON.stringify({ time: 0 }))
@@ -60,6 +81,8 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
     }
 
     socket.onclose = () => {
+      settled = true
+      clearTimeout(attemptTimer)
       if (stopped) return
       onStateChange(erroredThisAttempt ? 'error' : 'closed')
       if (serverQueue.length > 0) {
@@ -79,6 +102,7 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
     close() {
       stopped = true
       clearTimeout(retryTimer)
+      clearTimeout(attemptTimer)
       socket?.close()
     },
   }
