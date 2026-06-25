@@ -23,12 +23,28 @@ export function useLightningFeed() {
   const [connectionState, setConnectionState] = useState('connecting')
   const [strikes, setStrikes] = useState([])
   const [lastMessageAt, setLastMessageAt] = useState(null)
+  const [diagEvents, setDiagEvents] = useState([])
+  const [attempts, setAttempts] = useState(0)
   const seenIds = useRef(new Set())
+  // Counted in refs, not state: at full feed volume these tick many times a
+  // second and must not trigger a React render each time. The diagnostics
+  // readout reads them on the 1s `useNow` re-render, which is frequent enough.
+  const messageCount = useRef(0)
+  const parseErrors = useRef(0)
 
   useEffect(() => {
     const connection = connectToBlitzortung({
       onStateChange: setConnectionState,
+      onDiag: (event) => {
+        if (event.type === 'parse-error') {
+          parseErrors.current += 1
+          return
+        }
+        if (event.type === 'connecting') setAttempts((n) => n + 1)
+        setDiagEvents((prev) => [...prev, { at: Date.now(), ...event }].slice(-8))
+      },
       onStrike: (raw) => {
+        messageCount.current += 1
         const strike = normalizeStrike(raw)
         if (!strike) return
         setLastMessageAt(Date.now())
@@ -57,5 +73,12 @@ export function useLightningFeed() {
     return () => clearInterval(interval)
   }, [])
 
-  return { strikes, connectionState, lastMessageAt }
+  const diagnostics = {
+    events: diagEvents,
+    attempts,
+    messageCount: messageCount.current,
+    parseErrors: parseErrors.current,
+  }
+
+  return { strikes, connectionState, lastMessageAt, diagnostics }
 }

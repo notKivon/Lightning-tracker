@@ -24,7 +24,7 @@ const CONNECT_TIMEOUT_MS = 4000
 // SPEC.md "Blitzortung WebSocket protocol" for why no decode/decompress
 // step is needed: permessage-deflate is handled transparently by the
 // browser's native WebSocket, so `event.data` is already plain JSON text.
-export function connectToBlitzortung({ onStateChange, onStrike }) {
+export function connectToBlitzortung({ onStateChange, onStrike, onDiag = () => {} }) {
   let stopped = false
   let socket = null
   let serverQueue = []
@@ -42,11 +42,14 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
 
   function connect() {
     if (stopped) return
+    const server = nextServerUrl()
+    const startedAt = Date.now()
     onStateChange('connecting')
+    onDiag({ type: 'connecting', server })
     let erroredThisAttempt = false
     let settled = false
 
-    socket = new WebSocket(nextServerUrl())
+    socket = new WebSocket(server)
 
     attemptTimer = setTimeout(() => {
       if (settled) return
@@ -54,6 +57,7 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
       // aborts the pending connection and fires onclose, which drives
       // failover to the next server exactly like a real error would.
       erroredThisAttempt = true
+      onDiag({ type: 'timeout', server, elapsed: Date.now() - startedAt })
       socket.close()
     }, CONNECT_TIMEOUT_MS)
 
@@ -62,6 +66,7 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
       clearTimeout(attemptTimer)
       backoffMs = 1000
       onStateChange('open')
+      onDiag({ type: 'open', server, elapsed: Date.now() - startedAt })
       socket.send(JSON.stringify({ time: 0 }))
     }
 
@@ -70,6 +75,7 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
       try {
         raw = JSON.parse(event.data)
       } catch {
+        onDiag({ type: 'parse-error', server })
         return // malformed message, skip rather than crash the feed
       }
       onStrike(raw)
@@ -78,11 +84,21 @@ export function connectToBlitzortung({ onStateChange, onStrike }) {
     socket.onerror = () => {
       erroredThisAttempt = true
       onStateChange('error')
+      // Browsers deliberately give no detail on WebSocket error events; the
+      // close code that follows is the only real signal about what failed.
+      onDiag({ type: 'error', server, elapsed: Date.now() - startedAt })
     }
 
-    socket.onclose = () => {
+    socket.onclose = (event) => {
       settled = true
       clearTimeout(attemptTimer)
+      onDiag({
+        type: 'close',
+        server,
+        code: event?.code,
+        reason: event?.reason || '',
+        elapsed: Date.now() - startedAt,
+      })
       if (stopped) return
       onStateChange(erroredThisAttempt ? 'error' : 'closed')
       if (serverQueue.length > 0) {
